@@ -1,2 +1,92 @@
-<p>tournament-player-details works!</p>
-<button (click)="emitTabViewChangeEvent()">Back to List View</button>
+<div class="player-details-container" *ngIf="player">
+  <div class="player-header">
+    <button mat-icon-button color="primary" (click)="emitTabViewChangeEvent()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h2>
+      <mat-icon>person</mat-icon>
+      {{player.name}} - Player Details
+    </h2>
+  </div>
+
+  <mat-card class="player-info-card">
+    <mat-card-header>
+      <mat-card-title>Player Information</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="player-basic-info">
+        <div>
+          <mat-icon>email</mat-icon>
+          <strong>Email:</strong> {{player.email}}
+        </div>
+        <div>
+          <mat-icon>cake</mat-icon>
+          <strong>Age:</strong> {{player.age}}
+        </div>
+        <div>
+          <mat-icon>sports_esports</mat-icon>
+          <strong>Total Games Played:</strong> {{player.gamePlayed}}
+        </div>
+        <div>
+          <mat-icon>emoji_events</mat-icon>
+          <strong>Total Games Won:</strong> {{player.gameWon}}
+        </div>
+        <div>
+          <mat-icon>trending_up</mat-icon>
+          <strong>Overall Win Ratio:</strong> {{getWinRatioFormatted(player.winRatio)}}
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <h3 class="section-title">
+    <mat-icon>games</mat-icon>
+    Game Statistics
+  </h3>
+
+  <mat-accordion class="game-stats-list">
+    @for (stat of gameStatistics; track stat.id) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>videogame_asset</mat-icon>
+            {{stat.gameType?.name}}
+          </mat-panel-title>
+          <mat-panel-description>
+            Win Rate: {{getWinRatioFormatted(stat.winRatio)}}
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div class="game-stats">
+          <div class="stat-item">
+            <mat-icon>sports_esports</mat-icon>
+            <strong>Games Played:</strong> {{stat.gamePlayed}}
+          </div>
+          <div class="stat-item">
+            <mat-icon>emoji_events</mat-icon>
+            <strong>Games Won:</strong> {{stat.gameWon}}
+          </div>
+          <div class="stat-item">
+            <mat-icon>trending_up</mat-icon>
+            <strong>Win Ratio:</strong> {{getWinRatioFormatted(stat.winRatio)}}
+          </div>
+        </div>
+
+        <!-- <mat-progress-bar mode="determinate" [value]="stat?.winRatio * 100"></mat-progress-bar> -->
+      </mat-expansion-panel>
+    }
+  </mat-accordion>
+
+  <div class="empty-state" *ngIf="!gameStatistics || gameStatistics.length === 0">
+    <mat-icon>videogame_asset_off</mat-icon>
+    <p>No game statistics available for this player</p>
+  </div>
+</div>
+
+<div class="empty-state" *ngIf="!player">
+  <button mat-icon-button color="primary" (click)="emitTabViewChangeEvent()">
+    <mat-icon>arrow_back</mat-icon>
+  </button>
+  <mat-icon>person_off</mat-icon>
+  <p>No player selected</p>
+</div>

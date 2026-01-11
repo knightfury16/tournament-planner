@@ -38,6 +38,12 @@
                 <span>Max Participants: {{tournament?.maxParticipant}}</span>
             </div>
             }
+            @if (tournament?.participants) {
+            <div class="detail-item">
+                <mat-icon>group</mat-icon>
+                <span>Registered Player: {{tournament?.participants?.length}}</span>
+            </div>
+            }
         </div>
 
         @if(manage) {

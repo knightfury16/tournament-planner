@@ -291,13 +291,16 @@ namespace TournamentPlanner.Api.Controllers
 
         //- Get tournament players
         [HttpGet("{id}/players", Name = nameof(GetTournamentPlayers))]
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<PlayerDto>))]
+        [ProducesResponseType(
+            StatusCodes.Status200OK,
+            Type = typeof(IEnumerable<TournamentPlayerDto>)
+        )]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetTournamentPlayers(int id)
         {
             var getTournamentPlayersRequest = new GetTournamentPlayersRequest(id);
-            var playersDto = await _mediator.Send(getTournamentPlayersRequest);
-            return Ok(playersDto);
+            var tournamentPlayerDtos = await _mediator.Send(getTournamentPlayersRequest);
+            return Ok(tournamentPlayerDtos);
         }
 
         //- Get tournament matches

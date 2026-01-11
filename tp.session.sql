@@ -15,6 +15,17 @@ INSERT INTO "Players" ("Name", "PhoneNumber", "Email") VALUES
 delete from "Players";
 
 -- @block
+SELECT * FROM "Players";
+
+-- @block
+INSERT INTO "AspNetUserRoles" ("UserId", "RoleId") VALUES
+('7956cc23-641d-49a3-8627-7a3213895c41', '1ee445a5-b34c-4e99-b605-72bac92b95ec')
+
+
+-- @block
+SELECT * FROM "Players" where "Name" = 'dleak6';
+
+-- @block
 INSERT INTO "Tournaments" ("Name", "StartDate", "EndDate") VALUES
 ('Spring Cup', '2024-05-20', '2024-05-26'),
 ('Summer Open', '2024-06-15', '2024-06-23');

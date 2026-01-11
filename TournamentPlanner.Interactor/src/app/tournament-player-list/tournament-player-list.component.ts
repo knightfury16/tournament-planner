@@ -12,7 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 @Component({
   selector: 'app-tournament-player-list',
   standalone: true,
-  imports: [MatListModule, MatExpansionModule, MatButtonModule, MatCardModule, CommonModule,MatIconModule],
+  imports: [MatListModule, MatExpansionModule, MatButtonModule, MatCardModule, CommonModule, MatIconModule],
   templateUrl: './tournament-player-list.component.html',
   styleUrl: './tournament-player-list.component.scss'
 })
@@ -20,6 +20,8 @@ export class TournamentPlayerListComponent {
   @Input({ required: true }) tournamentId?: string;
   @Input() players?: PlayerDto[];
   @Output() playerTabChangeEvent = new EventEmitter<PlayerTabViewType>();
+  @Output() selectedPlayer = new EventEmitter<PlayerTabViewType>();
+
 
   public tpServive = inject(TournamentPlannerService);
 
@@ -31,7 +33,7 @@ export class TournamentPlayerListComponent {
   // }
 
   //From the list view i will always trigger the detail view
-  public emitTabViewChangeEvent(): void {
+  public emitTabViewChangeEvent(selectedPlayer: PlayerDto): void {
     this.playerTabChangeEvent.emit(PlayerTabViewType.DetailView);
   }
   public getRoundWinRatio(playerWinRation: number | null | undefined): string {

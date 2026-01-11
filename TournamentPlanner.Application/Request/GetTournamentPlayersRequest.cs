@@ -3,12 +3,12 @@ using TournamentPlanner.Mediator;
 
 namespace TournamentPlanner.Application;
 
-public class GetTournamentPlayersRequest : IRequest<IEnumerable<PlayerDto>>
+public class GetTournamentPlayersRequest : IRequest<IEnumerable<TournamentPlayerDto>>
 {
     public int TournamentId { get; set; }
+
     public GetTournamentPlayersRequest(int Id)
     {
         TournamentId = Id;
     }
-
 }

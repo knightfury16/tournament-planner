@@ -78,6 +78,15 @@ export interface PlayerDto {
   winRatio?: number | null;
 }
 
+export interface GameStatisticDto {
+  id: number;
+  player: PlayerDto | null;
+  gameType?: GameTypeDto | null;
+  gamePlayed?: number | null;
+  gameWon?: number | null;
+  winRatio?: number | null;
+}
+
 export interface AdminDto {
   id: number;
   name: string;

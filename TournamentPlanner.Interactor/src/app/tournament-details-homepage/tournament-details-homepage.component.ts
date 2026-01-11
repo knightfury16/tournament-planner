@@ -15,7 +15,7 @@ export enum PlayerTabViewType {
   DetailView = "Detail View"
 }
 
-export enum DrawTabViewType{
+export enum DrawTabViewType {
   ListView = "List View",
   DetailView = "Detail View"
 }
@@ -38,13 +38,13 @@ export class TournamentDetailsHomepageComponent {
 
   public playerTabView = signal<PlayerTabViewType>(PlayerTabViewType.ListView);
   public drawTabView = signal<DrawTabViewType>(DrawTabViewType.ListView);
-  public matchTypeId = signal<number | undefined> (undefined);
+  public matchTypeId = signal<number | undefined>(undefined);
 
 
   public togglePlayerTabView(view: PlayerTabViewType) {
     this.playerTabView.set(view);
   }
-  public toggleDrawTabView(view: DrawTabViewType){
+  public toggleDrawTabView(view: DrawTabViewType) {
     this.drawTabView.set(view);
   }
 
@@ -56,7 +56,7 @@ export class TournamentDetailsHomepageComponent {
     this.tournamentParticipants.set(participants);
   }
 
-  public catchMatchTypeId(matchType: number){
+  public catchMatchTypeId(matchType: number) {
     this.matchTypeId.set(matchType);
   }
 
