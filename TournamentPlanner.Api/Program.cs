@@ -1,14 +1,17 @@
-using TournamentPlanner.Infrastructure;
-using TournamentPlanner.Application;
-using TournamentPlanner.Api.Middleware;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
-using TournamentPlanner.Application.Common.Interfaces;
+using TournamentPlanner.Api.Middleware;
 using TournamentPlanner.Api.Services;
-using TournamentPlanner.Identity;
+using TournamentPlanner.Application;
+using TournamentPlanner.Application.Common.Interfaces;
+using TournamentPlanner.DataModeling;
 using TournamentPlanner.Domain.Constant;
+using TournamentPlanner.Identity;
 using TournamentPlanner.Identity.Authorization.AuthorizationRequirement;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using TournamentPlanner.Infrastructure;
 
 Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
@@ -23,11 +26,6 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
-    // Configuring serilog service
-    //builder.Services.AddSerilog((services, config) => config
-    //    .ReadFrom.Configuration(builder.Configuration)
-    //    .ReadFrom.Services(services)
-    //    .Enrich.FromLogContext());
     builder.Host.UseSerilog((context, services, configuration) =>
     {
         configuration.ReadFrom.Configuration(context.Configuration)
@@ -36,20 +34,42 @@ try
                      .WriteTo.Console();
     });
 
-
-
     // Add services to the container.
-    // Add CORS policy to allow all
-    builder.Services.AddCors(options =>
+
+    // In production the Angular bundle is served by this same host, so the
+    // browser never makes a cross-origin call and CORS is not needed. It is only
+    // wired up when origins are configured, which is what the local `ng serve`
+    // setup on :4200 relies on (see appsettings.Development.json).
+    var allowedOrigins = builder.Configuration
+        .GetSection("Cors:AllowedOrigins")
+        .Get<string[]>() ?? Array.Empty<string>();
+
+    if (allowedOrigins.Length > 0)
     {
-        options.AddPolicy("AllowAll",
-            policy =>
-            {
-                policy.WithOrigins("http://localhost:4200")
-                      .AllowAnyHeader()
-                      .AllowAnyMethod()
-                      .AllowCredentials();
-            });
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("AllowConfiguredOrigins",
+                policy =>
+                {
+                    policy.WithOrigins(allowedOrigins)
+                          .AllowAnyHeader()
+                          .AllowAnyMethod()
+                          .AllowCredentials();
+                });
+        });
+    }
+
+    // A managed host (Render, Cloud Run, Fly...) terminates TLS at its edge and
+    // forwards plain HTTP to the container. Reading X-Forwarded-Proto is what
+    // lets the app know the original request was HTTPS, which in turn makes it
+    // emit Secure cookies and stops UseHttpsRedirection from looping.
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        // The proxy is the platform's and its address is not known in advance,
+        // so trust the immediate upstream hop.
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
     });
 
     builder.Services.AddControllers();
@@ -76,11 +96,22 @@ try
         builder.Services.AddInfrastructureServices(configuration);
         builder.Services.AddIdentityServices(configuration);
         builder.Services.AddApplicationServices();
-         
+
         //** Application cookie config
         // Cal this after adding identity where default authentication scheme is being set
         builder.Services.ConfigureApplicationCookie(options =>
         {
+            options.Cookie.HttpOnly = true;
+            // The app and the API share one origin, so Lax is enough. It also
+            // avoids SameSite=None, which Safari and Firefox block as a
+            // third-party cookie.
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            // Always Secure in production. SameAsRequest locally so plain-HTTP
+            // development still works.
+            options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.SameAsRequest
+                : CookieSecurePolicy.Always;
+
             options.Events = new CookieAuthenticationEvents
             {
                 OnRedirectToAccessDenied = context =>
@@ -106,8 +137,25 @@ try
 
     var app = builder.Build();
 
-    // Use the CORS policy globally
-    app.UseCors("AllowAll");
+    // Opt-in, and only applies migrations that already exist in the assembly.
+    // Convenient for a single-instance hobby deployment; turn it off and migrate
+    // as a separate step if this ever runs more than one instance, so two
+    // containers cannot race each other.
+    if (app.Configuration.GetValue<bool>("RunMigrationsOnStartup"))
+    {
+        Log.Information("RunMigrationsOnStartup enabled - applying migrations.");
+        using var scope = app.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TournamentPlannerDataContext>();
+        await dbContext.Database.MigrateAsync();
+        Log.Information("Migrations applied.");
+    }
+
+    // Must run before anything that inspects the scheme or the client address.
+    app.UseForwardedHeaders();
+
+    // Registered at the front so it also covers authentication, authorization and
+    // static file handling rather than controllers alone.
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
 
     //serilog config
     app.UseSerilogRequestLogging(option =>
@@ -120,16 +168,56 @@ try
     {
         app.UseSwagger();
         app.UseSwaggerUI();
+
+        // Development only. Behind a TLS-terminating proxy the container is
+        // reached over plain HTTP, so redirecting here would bounce the browser
+        // between the edge and the app forever. The platform already forces
+        // HTTPS at its edge.
+        app.UseHttpsRedirection();
     }
 
-    app.UseHttpsRedirection();
+    // Serve the compiled Angular bundle from wwwroot.
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    if (allowedOrigins.Length > 0)
+    {
+        app.UseCors("AllowConfiguredOrigins");
+    }
 
     app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapControllers();
 
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    // Cheap liveness probe for the hosting platform. Deliberately does not touch
+    // the database, so it reports whether the process is up rather than whether
+    // Neon happens to be awake.
+    app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+    // Angular routes on the client, so a deep link such as /tp/add-tournament is
+    // not a file on disk and has to be answered with index.html. /api is excluded
+    // so an unknown endpoint returns a real 404 instead of a page of HTML that
+    // HttpClient cannot parse.
+    app.MapFallback(async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        var indexPath = Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.html");
+
+        if (!File.Exists(indexPath))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html";
+        await context.Response.SendFileAsync(indexPath);
+    });
 
     app.Run();
 }

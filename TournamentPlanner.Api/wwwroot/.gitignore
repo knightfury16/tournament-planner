@@ -1,0 +1,5 @@
+# The Angular bundle is built into this directory (by the Dockerfile in
+# production). Build output is not checked in.
+*
+!.gitignore
+!.gitkeep
