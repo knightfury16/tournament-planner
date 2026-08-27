@@ -19,7 +19,19 @@ namespace TournamentPlanner.Infrastructure
             {
                 options.UseNpgsql(
                     configuration.GetConnectionString("DefaultConnection"),
-                    o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                    o =>
+                    {
+                        o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+                        // Serverless Postgres (Neon) suspends an idle database and
+                        // needs a moment to wake, which surfaces as a transient
+                        // connection failure on the first query. Retrying absorbs
+                        // that rather than failing the request.
+                        o.EnableRetryOnFailure(
+                            maxRetryCount: 5,
+                            maxRetryDelay: TimeSpan.FromSeconds(10),
+                            errorCodesToAdd: null
+                        );
+                    }
                 );
             });
             services.AddScoped<IRepository<Player>, Repository<Player>>();
