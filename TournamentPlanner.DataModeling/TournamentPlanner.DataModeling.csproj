@@ -25,9 +25,16 @@
   </PropertyGroup>
 
   	<ItemGroup>
+		<!-- Kept in the build output so the design-time DbContext factory and the
+		     DataSeeder can read a connection string when run from this project.
+		     Deliberately NOT published: it lands at the same relative path as the
+		     API project appsettings.json, which fails the publish outright on the
+		     .NET 8 SDK (NETSDK1152) and silently overwrites the API file on the
+		     .NET 10 SDK. It also holds a local dev password. -->
 		<Content Include="./appsettings.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>	
+			<CopyToPublishDirectory>Never</CopyToPublishDirectory>
+		</Content>
 	</ItemGroup>
 
 </Project>
