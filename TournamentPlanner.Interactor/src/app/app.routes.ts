@@ -17,7 +17,7 @@ import { AdminCreatedTournamentListComponent } from './admin-created-tournament-
 import { ManageTournamentHomepageComponent } from './manage-tournament-homepage/manage-tournament-homepage.component';
 
 export const routes: Routes = [
-    { path: '', redirectTo: 'people', pathMatch: 'full' },
+    { path: '', redirectTo: 'tp', pathMatch: 'full' },
     { path: 'digit', component: NumberDisplayTestComponent, pathMatch: 'full' },
     { path: 'cash-register', component: CashRegisterComponent },
     { path: 'people', component: PeopleListComponent },
