@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { IStorageProvider } from '../StorageProviders/IStorageProvider';
 import { LocalStorageProvider } from '../StorageProviders/LocalStorageProvider';
+import { environment } from '../environments/environment';
 
 export const TRIPPIN_BASE_URL = new InjectionToken<string>('TRIPPIN_BASE_URL');
 export const TP_BASE_URL = new InjectionToken<string>("TP_BASE_URL");
@@ -26,8 +27,7 @@ export const appConfig: ApplicationConfig = {
     },
     {
       provide: TP_BASE_URL,
-      useValue:
-      'http://localhost:5151/api'
+      useValue: environment.tpBaseUrl
     },
     // * can use both way to import http client
     // importProvidersFrom(HttpClient),
