@@ -1,0 +1,55 @@
+# Render Blueprint.
+#
+# To deploy: Render dashboard -> New -> Blueprint -> select this repo. Render
+# reads this file and prompts only for the values marked `sync: false`.
+#
+# No database is declared here on purpose: Neon already hosts it, so the
+# connection string is supplied as a secret instead of provisioning Render
+# Postgres (whose free instances expire after 30 days).
+
+services:
+  - type: web
+    name: tournament-planner
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+
+    # Matches the Neon project region (US East) so queries stay in one region
+    # instead of crossing the continent. Switch to `ohio` if Neon is in
+    # aws-us-east-2 and you want the closer pairing.
+    region: virginia
+
+    # Change this if you ever deploy from a different branch.
+    branch: lyra-release
+
+    # Render polls this to decide the service is live and to gate a deploy.
+    # /health deliberately does not touch the database, so a suspended Neon
+    # instance cannot make a healthy container look dead.
+    healthCheckPath: /health
+
+    envVars:
+      # Also set in the Dockerfile; repeated here so the deployed configuration
+      # is readable from this file alone.
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+
+      # Deliberately off. The schema and seeded roles already exist in the Neon
+      # database, and this branch adds no migrations. Leaving it on would make
+      # every cold start wake Neon before the app could serve anything, which on
+      # the free plan (the service sleeps after ~15 minutes idle) would make an
+      # already slow cold start noticeably worse.
+      - key: RunMigrationsOnStartup
+        value: "false"
+
+      # The Neon connection string. `sync: false` means Render prompts for it and
+      # stores it as a secret rather than keeping it in this file.
+      #
+      # Npgsql does not accept Neon's postgresql:// URI - convert it to key/value
+      # form, and use the POOLED host (the one containing "-pooler"):
+      #
+      #   Host=ep-xxxx-pooler.us-east-1.aws.neon.tech;Database=neondb;Username=neondb_owner;Password=...;SSL Mode=Require;Trust Server Certificate=true
+      #
+      # The double underscore is how .NET maps an environment variable onto the
+      # ConnectionStrings:DefaultConnection configuration key.
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
