@@ -1,0 +1,33 @@
+# Keeping the build context small speeds up builds noticeably and, more
+# importantly, stops host build output from being copied into the image where it
+# could shadow what the container build produces.
+
+# Build output and caches. node_modules especially must not be copied in - the
+# image installs its own via npm ci, and a host copy may hold native binaries
+# built for a different platform.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.angular/
+**/logs/
+
+.git/
+.github/
+.vs/
+.vscode/
+.qodo/
+
+# Local secrets must never enter an image layer.
+**/*.user
+**/appsettings.*.local.json
+.env
+.env.*
+!.env.example
+
+# Not needed at build or runtime.
+Design/
+Resource/
+TournamentPlanner.Test/
+*.md
+tp.session.sql
